@@ -1,0 +1,36 @@
+# --- UNIVERSAL VALUATION Z-SCORE ARCHITECTURE ---
+
+# 1. DEFINE DATA INPUTS (Metric Choice is Key)
+# Tech/US Stocks: Forward P/E or EV/S
+# Bonds: Real Yield (Nominal - Inflation)
+# BTC: MVRV Ratio (Market Cap / Realized Cap)
+# Real Estate: Price-to-Income Ratio
+# Gold/Oil: Inflation-Adjusted Price
+
+data = load_historical_series(asset_metric) 
+lookback = 3650 # 10-year window (2520 for daily, 120 for monthly)
+
+# 2. CALCULATE ROLLING STATISTICS (To account for regime shifts)
+rolling_mean = data.rolling(window=lookback).mean()
+rolling_std  = data.rolling(window=lookback).std()
+
+# 3. DERIVE THE Z-SCORE
+# Formula: (Current Value - Mean) / Standard Deviation
+current_val = data.iloc[-1]
+z_score = (current_val - rolling_mean.iloc[-1]) / rolling_std.iloc[-1]
+
+# 4. CONVERT TO PERCENTILE (The "Statistical Score")
+# Using the Cumulative Distribution Function (CDF)
+import scipy.stats as stats
+percentile_score = stats.norm.cdf(z_score) * 100
+
+# 5. VALUATION THRESHOLDS (Percentile Map)
+# > 97.5% (+2.0 STD): Extreme Bubble / Sell Signal
+# > 84.0% (+1.0 STD): Overvalued
+#   50.0% ( 0.0 STD): Fair Value (Mean)
+# < 16.0% (-1.0 STD): Undervalued
+# <  2.5% (-2.0 STD): Extreme Floor / Buy Signal
+
+# 6. OUTPUT
+print(f"Asset Z-Score: {z_score:.2f}")
+print(f"Valuation Percentile: {percentile_score:.1f}%")
